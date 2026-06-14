@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Suffield Academy - Staff Assessment</title>
+    <!-- jsPDF CDN for generating PDFs client-side -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        :root {
+            --bg-main: #0a0a0a;
+            --bg-card: #121212;
+            --bg-input: #1a1a1a;
+            --accent-green: #1b4d3e;
+            --accent-green-glow: #2d735f;
+            --text-main: #e5e5e5;
+            --text-muted: #888888;
+            --text-alert: #cf6679;
+            --border-color: #2c2c2c;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        header {
+            border-bottom: 1px solid var(--border-color);
+            padding: 1.5rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: var(--bg-card);
+        }
+
+        header h1 {
+            font-size: 1.25rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--text-main);
+        }
+
+        header h1 span {
+            color: var(--accent-green-glow);
+        }
+
+        .meta-info {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            text-align: right;
+        }
+
+        #progress-container {
+            width: 100%;
+            height: 4px;
+            background-color: var(--border-color);
+            position: relative;
+        }
+
+        #progress-bar {
+            height: 100%;
+            width: 0%;
+            background-color: var(--accent-green-glow);
+            transition: width 0.4s ease;
+        }
+
+        main {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+        }
+
+        .card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            width: 100%;
+            max-width: 750px;
+            padding: 2.5rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            position: relative;
+        }
+
+        .input-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            background-color: var(--bg-input);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            border-radius: 4px;
+            font-size: 1rem;
+            transition: border 0.3s ease;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: var(--accent-green-glow);
+        }
+
+        .timer-box {
+            position: absolute;
+            top: 1.5rem;
+            right: 1.5rem;
+            font-family: monospace;
+            font-size: 1.1rem;
+            color: var(--text-muted);
+            border: 1px solid var(--border-color);
+            padding: 0.25rem 0.7rem;
+            border-radius: 4px;
+        }
+
+        .timer-urgent {
+            color: var(--text-alert);
+            border-color: var(--text-alert);
+            animation: pulse 1s infinite alternate;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.6; }
+            100% { opacity: 1; }
+        }
+
+        .question-text {
+            font-size: 1.2rem;
+            line-height: 1.6;
+            margin-bottom: 2rem;
+            margin-top: 1rem;
+            font-weight: 400;
+        }
+
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .option-label {
+            display: block;
+            background-color: var(--bg-input);
+            border: 1px solid var(--border-color);
+            padding: 1rem;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .option-label:hover {
+            border-color: var(--accent-green-glow);
+            background-color: #1e1e1e;
+        }
+
+        .option-label input {
+            margin-right: 1rem;
+            accent-color: var(--accent-green-glow);
+        }
+
+        .scale-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.5rem;
+            margin: 2rem 0;
+        }
+
+        .scale-labels {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .scale-options {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            gap: 0.5rem;
+        }
+
+        .scale-btn {
+            flex: 1;
+            background-color: var(--bg-input);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 0.75rem 0;
+            text-align: center;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .scale-btn:hover {
+            border-color: var(--accent-green-glow);
+        }
+
+        .scale-btn.selected {
+            background-color: var(--accent-green);
+            border-color: var(--accent-green-glow);
+        }
+
+        select.dropdown-select, textarea.open-ended-text {
+            width: 100%;
+            padding: 1rem;
+            background-color: var(--bg-input);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            border-radius: 4px;
+            font-size: 1rem;
+            transition: border 0.3s ease;
+        }
+
+        select.dropdown-select:focus, textarea.open-ended-text:focus {
+            outline: none;
+            border-color: var(--accent-green-glow);
+        }
+
+        textarea.open-ended-text {
+            height: 130px;
+            resize: none;
+            user-select: text; /* Allow typing selection */
+            -webkit-user-select: text;
+        }
+
+        .btn-prime {
+            background-color: var(--accent-green);
+            color: var(--text-main);
+            border: 1px solid var(--accent-green-glow);
+            padding: 0.85rem 2rem;
+            font-size: 0.95rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-block;
+            margin-top: 1.5rem;
+        }
+
+        .btn-prime:hover {
+            background-color: var(--accent-green-glow);
+            box-shadow: 0 0 10px rgba(45, 115, 95, 0.4);
+        }
+
+        .btn-prime:disabled {
+            background-color: var(--bg-input);
+            border-color: var(--border-color);
+            color: var(--text-muted);
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .notice-box {
+            border-left: 3px solid var(--accent-green-glow);
+            background-color: var(--bg-input);
+            padding: 1rem;
+            margin-bottom: 2rem;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .center-text {
+            text-align: center;
+        }
+
+        .loader {
+            border: 3px solid var(--border-color);
+            border-top: 3px solid var(--accent-green-glow);
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 2rem auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Suffield Academy // <span>AHT Assessment</span></h1>
+        <div class="meta-info">
+            Role: Assistant Headteacher<br>
+            Status: Session Locked
+        </div>
+    </header>
+
+    <div id="progress-container">
+        <div id="progress-bar"></div>
+    </div>
+
+    <main>
+        <!-- SCREEN 1: START SCREEN -->
+        <div id="screen-start" class="card">
+            <h2 style="margin-bottom: 1rem; font-size: 1.5rem;">Assistant Headteacher Application</h2>
+            <div class="notice-box">
+                <strong>ATTENTION APPLICANT:</strong> This test evaluates your real-time speed, personality, and crisis handling for Suffield Academy. You cannot go back to change answers, skip questions, or restart. Every question has an absolute countdown timer. If the timer hits zero, your progress saves automatically and moves forward.
+            </div>
+            
+            <div class="input-group">
+                <label for="candidate-name">Roblox Username</label>
+                <input type="text" id="candidate-name" placeholder="e.g., SuffieldDev" autocomplete="off">
+            </div>
+            <div class="input-group">
+                <label for="candidate-email">Discord Username (or Email)</label>
+                <input type="text" id="candidate-email" placeholder="e.g., username#0000" autocomplete="off">
+            </div>
+
+            <button type="button" class="btn-prime" id="btn-start-test" disabled>Begin Assessment</button>
+        </div>
+
+        <!-- SCREEN 2: ASSESSMENT INTERFACE -->
+        <div id="screen-test" class="card hidden">
+            <div id="timer-display" class="timer-box">00:00</div>
+            <span id="question-index-tag" style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px;">Question 1 of 15</span>
+            
+            <div id="question-dynamic-area">
+                <!-- Injected via JS -->
+            </div>
+
+            <button type="button" class="btn-prime" id="btn-next-question" disabled>Lock & Advance</button>
+        </div>
+
+        <!-- SCREEN 3: FINAL SCREEN -->
+        <div id="screen-end" class="card hidden center-text">
+            <h2 style="margin-bottom: 1rem;">Assessment Completed</h2>
+            <p id="end-message" style="color: var(--text-muted); line-height: 1.6; max-width: 550px; margin: 0 auto 1.5rem;">
+                Your session is complete. Click below to compile your answers into a clean, detailed SLT report PDF to send over to the leadership team.
+            </p>
+            <div id="pdf-generating-loader" class="hidden">
+                <div class="loader"></div>
+                <p style="font-size: 0.85rem; color: var(--accent-green-glow);">Generating PDF Document Structure...</p>
+            </div>
+            <button type="button" class="btn-prime" id="btn-download-pdf">Download PDF Report</button>
+        </div>
+    </main>
+
+    <script>
+        // 15 Roblox-focused, simple-to-read, punchy questions
+        const assessmentQuestions = [
+            {
+                id: 1,
+                type: "multiple-choice",
+                duration: 30,
+                question: "Do you genuinely like working under high pressure when the school game is maxed out on player slots and chat is moving incredibly fast?",
+                options: [
+                    { key: "A", text: "Yes, I perform best when the game is hectic and needs active crowd control." },
+                    { key: "B", text: "I prefer when shifts are organized and quiet, but I can manage if needed." },
+                    { key: "C", text: "No, I prefer handling behind-the-scenes staff work over handling high-traffic situations." }
+                ]
+            },
+            {
+                id: 2,
+                type: "scale",
+                duration: 30,
+                question: "How well do you handle toxic players or staff members arguing aggressively in the group Discord or group wall?",
+                minLabel: "I get stressed or reactive quickly",
+                maxLabel: "Completely calm / unbothered by toxicity"
+            },
+            {
+                id: 3,
+                type: "multiple-choice",
+                duration: 30,
+                question: "Are you comfortable completely demoting a close friend on the staff team if they repeatedly break group rules?",
+                options: [
+                    { key: "A", text: "Yes, group guidelines come before personal friendships. No exceptions." },
+                    { key: "B", text: "I would give them multiple warnings privately first before taking action." },
+                    { key: "C", text: "No, I would pass the case to another HR so I don't ruin my friendship." }
+                ]
+            },
+            {
+                id: 4,
+                type: "open-ended",
+                duration: 60,
+                question: "What is your main motivation for wanting to be an Assistant Headteacher here at Suffield Academy? (Keep it brief)",
+            },
+            {
+                id: 5,
+                type: "dropdown",
+                duration: 40,
+                question: "If a higher-ranking staff member yells at you or criticizes your work in DMs, what is your first immediate action?",
+                options: [
+                    { value: "opt-1", text: "Defend my choices right away and prove why their criticism is unfair." },
+                    { value: "opt-2", text: "Listen quietly, accept the feedback, and adjust my management style." },
+                    { value: "opt-3", text: "Log the DMs and immediately report their tone to the Headteacher." }
+                ]
+            },
+            {
+                id: 6,
+                type: "dropdown",
+                duration: 120,
+                question: "CRISIS 1: A teacher runs incredible classes that active players love. However, three newer staff members file a ticket claiming this teacher is incredibly rude and arrogant to them in staff-only channels. What do you do?",
+                options: [
+                    { value: "opt-1", text: "Fire or suspend the teacher. Ruining staff team morale is toxic and unacceptable." },
+                    { value: "opt-2", text: "Ignore the complaints because keeping active players happy is the top priority." },
+                    { value: "opt-3", text: "Warn the teacher privately to fix their attitude with teammates, keeping their classes active." },
+                    { value: "opt-4", text: "Move the newer staff members to a different shift block to separate them entirely." }
+                ]
+            },
+            {
+                id: 7,
+                type: "multiple-choice",
+                duration: 120,
+                question: "CRISIS 2: An allied school group opens an urgent ticket. They have screenshots of a Suffield staff member talking bad about them at a community event. They want a public apology or they will break the alliance in 48 hours. What do you do?",
+                options: [
+                    { key: "A", text: "Apologize publicly right away and suspend our staff member to save the group alliance." },
+                    { key: "B", text: "Refuse to apologize until you run a full 7-day investigation, even if they break the alliance." },
+                    { key: "C", text: "DM their leadership privately, offering to punish our staff member quietly if they drop the public drama." },
+                    { key: "D", text: "Defend your staff member's right to speak freely and let the alliance break." }
+                ]
+            },
+            {
+                id: 8,
+                type: "dropdown",
+                duration: 120,
+                question: "CRISIS 3: A close friend on the staff team confesses to you that they accidentally messed up the main group logs / admin databases. No one noticed yet. They beg you to keep it a secret, promising it won't happen again. What do you do?",
+                options: [
+                    { value: "opt-1", text: "Log it and report the breach to the Headteacher immediately, even if it gets your friend demoted." },
+                    { value: "opt-2", text: "Give your friend exactly 12 hours to tell the Headteacher themselves, or you will report it." },
+                    { value: "opt-3", text: "Help your friend quietly patch up the logs so the group stays safe without anyone getting in trouble." },
+                    { value: "opt-4", text: "Keep the secret but monitor them closely to make sure they don't mess up again." }
+                ]
+            },
+            {
+                id: 9,
+                type: "open-ended",
+                duration: 120,
+                question: "CRISIS 4: Regular players are spamming complaints on the group wall about a strict new uniform/roleplay rule you made. They threat to leave for a rival school group. How do you respond to them or handle this feedback?",
+            },
+            {
+                id: 10,
+                type: "dropdown",
+                duration: 90,
+                question: "CRISIS 5: Half of your scheduled staff team goes completely inactive right before a highly publicized, massive school event. What is your instant fix to save the event?",
+                options: [
+                    { value: "opt-1", text: "Post an emergency ping in the Discord and ping any available low-ranks to fill in immediately." },
+                    { value: "opt-2", text: "Cancel/postpone the event immediately to avoid running a messy, unstaffed game." },
+                    { value: "opt-3", text: "Run the event yourself with whatever skeleton crew is left, working twice as hard to manage." },
+                    { value: "opt-4", text: "Borrow staff from an allied group quickly and offer them perks/credits in return." }
+                ]
+            },
+            {
+                id: 11,
+                type: "scale",
+                duration: 45,
+                question: "Rate your level of patience when explaining basic game features and rules to brand new, young players who don't know how Roblox groups work.",
+                minLabel: "I lose patience quickly / prefer experienced players",
+                maxLabel: "Extremely patient / happy to guide step-by-step"
+            },
+            {
+                id: 12,
+                type: "multiple-choice",
+                duration: 90,
+                question: "CRISIS 6: You get clear proof that a trusted middle-management staff member is secretly leaking upcoming game updates and planning docs to a rival school. What is your move?",
+                options: [
+                    { key: "A", text: "Instantly black-list, group-kick, and ban them from all platforms with a public announcement." },
+                    { key: "B", text: "Keep them in the loop but feed them fake update info to confuse the rival school group." },
+                    { key: "C", text: "Confront them in DMs quietly to find out why they are leaking before taking action." }
+                ]
+            },
+            {
+                id: 13,
+                type: "open-ended",
+                duration: 120,
+                question: "Describe a real or hypothetical time you had to deal with a major argument breaking out mid-game between players. How did you calm the server down?",
+            },
+            {
+                id: 14,
+                type: "dropdown",
+                duration: 90,
+                question: "CRISIS 7: A highly popular MLT staff member is caught using admin commands (like :kick, :fly, or :smite) on regular student players during a class just to troll around. What do you do?",
+                options: [
+                    { value: "opt-1", text: "Give them an instant strike and strip them of game admin privileges for a week." },
+                    { value: "opt-2", text: "Laugh it off as long as the students aren't leaving the server in anger." },
+                    { value: "opt-3", text: "Demote them on the spot. Admin abuse is an absolute zero-tolerance rule." }
+                ]
+            },
+            {
+                id: 15,
+                type: "multiple-choice",
+                duration: 60,
+                question: "If the Headteacher releases a game update or group rule that the entire player base absolutely hates, how do you handle it with the community?",
+                options: [
+                    { key: "A", text: "Publicly defend the Headteacher's choice completely and tell players to follow it." },
+                    { key: "B", text: "Stay quiet publicly but bring a structured community feedback list to the Headteacher in private." },
+                    { key: "C", text: "Agree with the players on the group wall to keep community favor while ignoring enforcement." }
+                ]
+            }
+        ];
+
+        // State Trackers
+        let candidateData = { name: "", email: "" };
+        let currentQuestionIndex = 0;
+        let selectedAnswers = [];
+        let countdownTimer = null;
+        let timeRemaining = 0;
+        let scaleSelectedValue = null;
+
+        // Elements
+        const screenStart = document.getElementById('screen-start');
+        const screenTest = document.getElementById('screen-test');
+        const screenEnd = document.getElementById('screen-end');
+        const candidateNameInput = document.getElementById('candidate-name');
+        const candidateEmailInput = document.getElementById('candidate-email');
+        const btnStartTest = document.getElementById('btn-start-test');
+        const btnNextQuestion = document.getElementById('btn-next-question');
+        const progressBar = document.getElementById('progress-bar');
+        const timerDisplay = document.getElementById('timer-display');
+        const questionIndexTag = document.getElementById('question-index-tag');
+        const dynamicArea = document.getElementById('question-dynamic-area');
+        const btnDownloadPdf = document.getElementById('btn-download-pdf');
+        const pdfLoader = document.getElementById('pdf-generating-loader');
+
+        // Form Validation
+        [candidateNameInput, candidateEmailInput].forEach(elem => {
+            elem.addEventListener('input', () => {
+                const nameValid = candidateNameInput.value.trim().length >= 3;
+                const emailValid = candidateEmailInput.value.trim().length >= 3;
+                btnStartTest.disabled = !(nameValid && emailValid);
+            });
+        });
+
+        btnStartTest.addEventListener('click', () => {
+            candidateData.name = candidateNameInput.value.trim();
+            candidateData.email = candidateEmailInput.value.trim();
+            screenStart.classList.add('hidden');
+            screenTest.classList.remove('hidden');
+            renderQuestion();
+        });
+
+        // Question Renderer Engine
+        function renderQuestion() {
+            if (currentQuestionIndex >= assessmentQuestions.length) {
+                terminateAssessment();
+                return;
+            }
+
+            btnNextQuestion.disabled = true;
+            scaleSelectedValue = null;
+            clearInterval(countdownTimer);
+
+            const q = assessmentQuestions[currentQuestionIndex];
+            
+            // Progress Update
+            const progressPct = (currentQuestionIndex / assessmentQuestions.length) * 100;
+            progressBar.style.width = `${progressPct}%`;
+            questionIndexTag.textContent = `Question ${currentQuestionIndex + 1} of ${assessmentQuestions.length}`;
+
+            // Timer Setup
+            timeRemaining = q.duration;
+            updateTimerDisplay();
+            countdownTimer = setInterval(() => {
+                timeRemaining--;
+                updateTimerDisplay();
+                if (timeRemaining <= 0) {
+                    clearInterval(countdownTimer);
+                    forceTimeoutAdvance();
+                }
+            }, 1000);
+
+            // Generate Input Forms
+            let htmlOutput = `<h3 class="question-text">${q.question}</h3>`;
+
+            if (q.type === 'multiple-choice') {
+                htmlOutput += `<div class="options-container">`;
+                q.options.forEach(opt => {
+                    htmlOutput += `
+                        <label class="option-label">
+                            <input type="radio" name="mc-option" value="${opt.key}" onclick="registerMcSelection()">
+                            <strong>${opt.key}.</strong> ${opt.text}
+                        </label>
+                    `;
+                });
+                htmlOutput += `</div>`;
+            } 
+            else if (q.type === 'scale') {
+                htmlOutput += `
+                    <div class="scale-wrapper">
+                        <div class="scale-labels">
+                            <span>[1] ${q.minLabel}</span>
+                            <span>[10] ${q.maxLabel}</span>
+                        </div>
+                        <div class="scale-options">
+                `;
+                for(let i=1; i<=10; i++) {
+                    htmlOutput += `<div class="scale-btn" data-val="${i}" onclick="registerScaleSelection(this)">${i}</div>`;
+                }
+                htmlOutput += `</div></div>`;
+            } 
+            else if (q.type === 'dropdown') {
+                htmlOutput += `
+                    <select class="dropdown-select" id="dropdown-selection" onchange="registerDropdownSelection()">
+                        <option value="" disabled selected>-- SELECT OPERATIONAL PROTOCOL --</option>
+                `;
+                q.options.forEach(opt => {
+                    htmlOutput += `<option value="${opt.value}">${opt.text}</option>`;
+                });
+                htmlOutput += `</select>`;
+            }
+            else if (q.type === 'open-ended') {
+                htmlOutput += `
+                    <textarea id="open-ended-input" class="open-ended-text" placeholder="Type your answer clearly here..." oninput="registerOpenEndedInput()"></textarea>
+                `;
+            }
+
+            dynamicArea.innerHTML = htmlOutput;
+        }
+
+        function updateTimerDisplay() {
+            const mins = Math.floor(timeRemaining / 60);
+            const secs = timeRemaining % 60;
+            timerDisplay.textContent = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+            if (timeRemaining <= 10) {
+                timerDisplay.classList.add('timer-urgent');
+            } else {
+                timerDisplay.classList.remove('timer-urgent');
+            }
+        }
+
+        // Action hooks called from inside dynamic HTML templates
+        window.registerMcSelection = function() { btnNextQuestion.disabled = false; };
+        window.registerDropdownSelection = function() { btnNextQuestion.disabled = !document.getElementById('dropdown-selection').value; };
+        window.registerOpenEndedInput = function() { btnNextQuestion.disabled = document.getElementById('open-ended-input').value.trim().length < 3; };
+        window.registerScaleSelection = function(element) {
+            document.querySelectorAll('.scale-btn').forEach(btn => btn.classList.remove('selected'));
+            element.classList.add('selected');
+            scaleSelectedValue = element.getAttribute('data-val');
+            btnNextQuestion.disabled = false;
+        };
+
+        btnNextQuestion.addEventListener('click', () => {
+            captureCurrentAnswer(false);
+            currentQuestionIndex++;
+            renderQuestion();
+        });
+
+        function forceTimeoutAdvance() {
+            captureCurrentAnswer(true);
+            currentQuestionIndex++;
+            renderQuestion();
+        }
+
+        function captureCurrentAnswer(isTimeout) {
+            const q = assessmentQuestions[currentQuestionIndex];
+            let answerLogged = "TIMEOUT PENALTY // NO RESPONSE ENTERED";
+
+            if (!isTimeout) {
+                if (q.type === 'multiple-choice') {
+                    const selectedMc = document.querySelector('input[name="mc-option"]:checked');
+                    if(selectedMc) {
+                        const matchedOpt = q.options.find(o => o.key === selectedMc.value);
+                        answerLogged = `[Option ${selectedMc.value}] ${matchedOpt.text}`;
+                    }
+                } else if (q.type === 'scale') {
+                    answerLogged = `Scale Rating: ${scaleSelectedValue} / 10`;
+                } else if (q.type === 'dropdown') {
+                    const selectEl = document.getElementById('dropdown-selection');
+                    if(selectEl && selectEl.value) {
+                        const matchedOpt = q.options.find(o => o.value === selectEl.value);
+                        answerLogged = `[Action] ${matchedOpt.text}`;
+                    }
+                } else if (q.type === 'open-ended') {
+                    const inputEl = document.getElementById('open-ended-input');
+                    if(inputEl && inputEl.value.trim()) {
+                        answerLogged = inputEl.value.trim();
+                    }
+                }
+            }
+
+            selectedAnswers.push({
+                questionId: q.id,
+                questionText: q.question,
+                answer: answerLogged,
+                elapsedFallback: isTimeout
+            });
+        }
+
+        function terminateAssessment() {
+            clearInterval(countdownTimer);
+            progressBar.style.width = '100%';
+            screenTest.classList.add('hidden');
+            screenEnd.classList.remove('hidden');
+        }
+
+        // PDF Generation Custom Layout Engine
+        btnDownloadPdf.addEventListener('click', () => {
+            btnDownloadPdf.classList.add('hidden');
+            pdfLoader.classList.remove('hidden');
+
+            setTimeout(() => {
+                try {
+                    const { jsPDF } = window.jspdf;
+                    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+                    let cursorY = 20;
+
+                    // Header Block
+                    doc.setFillColor(27, 77, 62); // Suffield Dark Green #1B4D3E
+                    doc.rect(0, 0, 210, 38, 'F');
+                    
+                    doc.setTextColor(255, 255, 255);
+                    doc.setFont('Helvetica', 'bold');
+                    doc.setFontSize(16);
+                    doc.text('SUFFIELD ACADEMY ROBLOX GROUP', 15, 16);
+                    
+                    doc.setFont('Helvetica', 'normal');
+                    doc.setFontSize(10);
+                    doc.text('ASSISTANT HEADTEACHER CONTEXT EVALUATION DOSSIER', 15, 22);
+                    doc.text(`Generated: ${new Date().toISOString().split('T')[0]}`, 15, 28);
+
+                    // Meta Information Container Box
+                    cursorY = 48;
+                    doc.setFillColor(248, 248, 248);
+                    doc.rect(15, cursorY, 180, 22, 'F');
+                    doc.setDrawColor(220, 220, 220);
+                    doc.rect(15, cursorY, 180, 22, 'S');
+
+                    doc.setTextColor(60, 60, 60);
+                    doc.setFont('Helvetica', 'bold');
+                    doc.setFontSize(9);
+                    doc.text('ROBLOX USERNAME:', 18, cursorY + 6);
+                    doc.text('DISCORD CONTACT:', 18, cursorY + 14);
+                    doc.text('TARGET POSITION:', 110, cursorY + 6);
+                    doc.text('STATUS PROFILE:', 110, cursorY + 14);
+
+                    doc.setFont('Helvetica', 'normal');
+                    doc.text(candidateData.name, 54, cursorY + 6);
+                    doc.text(candidateData.email, 54, cursorY + 14);
+                    doc.text('ASSISTANT HEADTEACHER', 146, cursorY + 6);
+                    doc.setTextColor(27, 77, 62);
+                    doc.setFont('Helvetica', 'bold');
+                    doc.text('EVALUATION VERIFIED', 146, cursorY + 14);
+
+                    // Answers rendering loop
+                    cursorY = 82;
+                    selectedAnswers.forEach((ans, index) => {
+                        if (cursorY > 245) {
+                            doc.addPage();
+                            cursorY = 25;
+                        }
+
+                        doc.setTextColor(40, 40, 40);
+                        doc.setFont('Helvetica', 'bold');
+                        doc.setFontSize(10);
+                        doc.text(`QUESTION 0${index + 1}:`, 15, cursorY);
+                        
+                        doc.setFont('Helvetica', 'normal');
+                        doc.setFontSize(9.5);
+                        let splitQ = doc.splitTextToSize(ans.questionText, 178);
+                        doc.text(splitQ, 15, cursorY + 5);
+                        cursorY += (splitQ.length * 4.5) + 6;
+
+                        // Answer Card Box
+                        doc.setFillColor(252, 252, 252);
+                        if(ans.elapsedFallback) { doc.setFillColor(255, 240, 240); }
+                        
+                        let splitA = doc.splitTextToSize(ans.answer, 172);
+                        let boxH = (splitA.length * 4) + 6;
+                        
+                        doc.rect(15, cursorY, 180, boxH, 'F');
+                        doc.setDrawColor(235, 235, 235);
+                        doc.rect(15, cursorY, 180, boxH, 'S');
+
+                        doc.setFont('Helvetica', 'bold');
+                        doc.setTextColor(90, 90, 90);
+                        if(ans.elapsedFallback) { doc.setTextColor(200, 50, 50); }
+                        doc.text('RESPONSE:', 18, cursorY + 5);
+                        
+                        doc.setFont('Helvetica', 'normal');
+                        doc.text(splitA, 42, cursorY + 5);
+                        
+                        cursorY += boxH + 8;
+                    });
+
+                    // Verification Stamp on last page bottom margin boundary
+                    cursorY = Math.max(cursorY, 270);
+                    doc.setDrawColor(210, 210, 210);
+                    doc.line(15, cursorY, 195, cursorY);
+                    doc.setFont('Helvetica', 'normal');
+                    doc.setFontSize(8);
+                    doc.setTextColor(150, 150, 150);
+                    doc.text('Suffield Academy SLT Management Core. Responses untampered and sealed directly from web app.', 15, cursorY + 4);
+
+                    doc.save(`Suffield_Assessment_${candidateData.name}.pdf`);
+                } catch (e) {
+                    alert("An error occurred while compiling the PDF.");
+                    console.error(e);
+                } finally {
+                    pdfLoader.classList.add('hidden');
+                    btnDownloadPdf.classList.remove('hidden');
+                }
+            }, 800);
+        });
+    </script>
+</body>
+</html>
